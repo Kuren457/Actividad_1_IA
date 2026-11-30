@@ -1,0 +1,30 @@
+# --- Unreal Engine: carpetas que se regeneran solas ---
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+Build/
+Plugins/**/Binaries/
+Plugins/**/Intermediate/
+
+# --- IDE (Rider / Visual Studio) ---
+.idea/
+.vs/
+*.sln
+*.slnx
+*.suo
+*.user
+*.VC.db
+*.VC.opendb
+*.opensdf
+*.sdf
+
+# --- Configuración local de herramientas ---
+.claude/
+.mcp.json
+CloneFailures.log
+
+# --- Sistema ---
+.DS_Store
+Thumbs.db
+desktop.ini
