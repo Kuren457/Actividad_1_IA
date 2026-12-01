@@ -4,6 +4,8 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
+#include "Math/RandomStream.h"
+#include "Gameplay/SomniScenario.h"
 #include "SomniGameMode.generated.h"
 
 class ASomniCoreNPC;
@@ -88,6 +90,41 @@ public:
 	UFUNCTION(BlueprintPure, Category="Somni|Ronda")
 	FString GetCurrentMessage() const;
 
+	// ------------------------------------------------------------------ Escenarios de persecución
+
+	/**
+	 * Situaciones posibles. Al empezar cada ronda se elige una y se recolocan Núcleo y Cazador,
+	 * así cada persecución es distinta (aparición, ruta, carácter de los agentes).
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Somni|Escenarios", meta=(TitleProperty="Name"))
+	TArray<FSomniChaseScenario> Scenarios;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Somni|Escenarios")
+	ESomniScenarioSelection ScenarioSelection = ESomniScenarioSelection::Barajada;
+
+	/** Escenario usado con la selección "Fija" (útil para grabar una situación concreta). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Somni|Escenarios", meta=(ClampMin="0"))
+	int32 FixedScenarioIndex = 0;
+
+	/** Semilla del generador de escenarios. 0 = distinta en cada partida; otro valor = partida reproducible. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Somni|Escenarios")
+	int32 ScenarioSeed = 0;
+
+	/** Desnivel máximo admitido entre el suelo de un punto de aparición y el del Núcleo. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Somni|Escenarios", meta=(ClampMin="0"))
+	float MaxSpawnFloorStep = 100.f;
+
+	UFUNCTION(BlueprintPure, Category="Somni|Escenarios")
+	int32 GetCurrentScenarioIndex() const { return CurrentScenarioIndex; }
+
+	/** "Nombre (i/N)" del escenario actual, o vacío si no hay escenarios. */
+	UFUNCTION(BlueprintPure, Category="Somni|Escenarios")
+	FString GetCurrentScenarioLabel() const;
+
+	/** Coloca al Cazador según el escenario actual (lo llama el Cazador al activarse con P). */
+	UFUNCTION(BlueprintCallable, Category="Somni|Escenarios")
+	void PlaceHunterForCurrentScenario();
+
 	// ------------------------------------------------------------------ Depuración (tecla G)
 
 	/** La visualización de depuración empieza activada al darle a Play. */
@@ -140,7 +177,22 @@ protected:
 	void PerformRoundReset();
 	void DrawTrails();
 
+	/** Elige el escenario de la ronda y lo aplica al Núcleo y al Cazador. */
+	void StartRoundScenario();
+	int32 PickScenarioIndex();
+	const FSomniChaseScenario* GetCurrentScenario() const;
+
+	/** Busca un punto con suelo al nivel del Núcleo y sin obstáculos para una cápsula. */
+	bool FindSpawnLocation(const FVector& Desired, float CapsuleRadius, float CapsuleHalfHeight, FVector& OutLocation) const;
+
+	/** Suelo de referencia (Z) bajo el punto de inicio del Núcleo. */
+	float GetReferenceFloorZ() const;
+
 private:
+	int32 CurrentScenarioIndex = INDEX_NONE;
+	FRandomStream ScenarioStream;
+	TArray<int32> ScenarioBag;
+
 	float TrailAccumulator = 0.f;
 
 	mutable TWeakObjectPtr<ASomniCoreNPC> CachedCore;

@@ -80,6 +80,10 @@ void ASomniCoreNPC::BeginPlay()
 	CoreMeshBaseLocation = CoreMesh->GetRelativeLocation();
 	CoreMeshBaseRotation = CoreMesh->GetRelativeRotation();
 
+	BaseMaxSpeed = Steering->MaxSpeed;
+	BaseEvadeWeightMax = EvadeWeightMax;
+	BaseFleeWanderWeight = FleeWanderWeight;
+
 	if (!GoalAltar)
 	{
 		for (TActorIterator<ASomniGoalAltar> It(GetWorld()); It; ++It)
@@ -141,6 +145,14 @@ void ASomniCoreNPC::DrawDebugCore() const
 	DrawDebugCircle(World, Ground, PerceptionRadius, 72, FColor::Yellow, false, -1.f, 0, 3.f, AxisX, AxisY, false);
 	DrawDebugCircle(World, Ground, PanicRadius, 56, FColor::Red, false, -1.f, 0, 3.f, AxisX, AxisY, false);
 	DrawDebugCircle(World, Ground, AbsorbRadius, 40, FColor::White, false, -1.f, 0, 2.f, AxisX, AxisY, false);
+
+	// Punto de paso de la ruta del escenario (cian) y la línea hasta él.
+	if (bHasWaypoint)
+	{
+		const FVector WaypointGround(RouteWaypoint.X, RouteWaypoint.Y, Ground.Z);
+		DrawDebugCircle(World, WaypointGround, WaypointReachRadius, 32, FColor::Cyan, false, -1.f, 0, 2.f, AxisX, AxisY, false);
+		DrawDebugLine(World, Ground, WaypointGround, FColor::Cyan, false, -1.f, 0, 1.f);
+	}
 
 	// Texto con el estado sobre el Núcleo (posición relativa al actor; dura un frame).
 	const FString Label = FString::Printf(TEXT("%s  |  Evade x%.2f  |  d=%.0f"),
@@ -234,7 +246,22 @@ void ASomniCoreNPC::ConfigureSteering(float Distance)
 	Steering->bHasArriveTarget = GoalAltar != nullptr;
 	if (GoalAltar)
 	{
-		Steering->ArriveTarget = GoalAltar->GetActorLocation();
+		const FVector AltarLocation = GoalAltar->GetActorLocation();
+
+		// Ruta del escenario: primero el punto de paso y después el altar. El punto se abandona al
+		// alcanzarlo o si la huida ya ha dejado al Núcleo más cerca del altar que el propio punto.
+		if (bHasWaypoint)
+		{
+			const FVector Here = GetActorLocation();
+			if (FVector::Dist2D(Here, RouteWaypoint) <= WaypointReachRadius
+				|| FVector::Dist2D(Here, AltarLocation) < FVector::Dist2D(RouteWaypoint, AltarLocation)
+				|| (WaypointTimeout > 0.f && GetWorld()->GetTimeSeconds() - WaypointSetTime > WaypointTimeout))
+			{
+				bHasWaypoint = false;
+			}
+		}
+
+		Steering->ArriveTarget = bHasWaypoint ? RouteWaypoint : AltarLocation;
 	}
 	Steering->EvadeThreat = CurrentThreat.Get();
 	Steering->PursuitWeight = 0.f;
@@ -255,13 +282,13 @@ void ASomniCoreNPC::ConfigureSteering(float Distance)
 
 	case ESomniCoreState::Alerta:
 		Steering->ArriveWeight = ArriveWeightAlerta;
-		Steering->WanderWeight = 0.f;
+		Steering->WanderWeight = FleeWanderWeight; // 0 salvo en escenarios de huida errática
 		Steering->EvadeWeight = ContinuousEvade; // suave: la cercanía aún es baja
 		break;
 
 	case ESomniCoreState::Panico:
 		Steering->ArriveWeight = ArriveWeightPanico;
-		Steering->WanderWeight = 0.f;
+		Steering->WanderWeight = FleeWanderWeight;
 		Steering->EvadeWeight = ContinuousEvade; // fuerte: crece hasta EvadeWeightMax
 		break;
 	}
@@ -304,6 +331,38 @@ void ASomniCoreNPC::ResetToHome()
 	}
 	CurrentState = ESomniCoreState::Tranquilo;
 	CurrentColor = GetStateColor();
+	ClearRouteWaypoint();
+}
+
+void ASomniCoreNPC::PlaceForRound(const FVector& Location, const FRotator& Rotation)
+{
+	SetActorLocationAndRotation(Location, FRotator(0.0, Rotation.Yaw, 0.0), false, nullptr, ETeleportType::ResetPhysics);
+	if (Steering)
+	{
+		Steering->ResetSteering();
+	}
+}
+
+void ASomniCoreNPC::SetRouteWaypoint(const FVector& Waypoint)
+{
+	RouteWaypoint = Waypoint;
+	bHasWaypoint = true;
+	WaypointSetTime = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.f;
+}
+
+void ASomniCoreNPC::ClearRouteWaypoint()
+{
+	bHasWaypoint = false;
+}
+
+void ASomniCoreNPC::ApplyScenarioTuning(float SpeedMultiplier, float EvadeMultiplier, float FleeWander)
+{
+	if (Steering && BaseMaxSpeed > 0.f)
+	{
+		Steering->MaxSpeed = BaseMaxSpeed * FMath::Max(SpeedMultiplier, 0.1f);
+	}
+	EvadeWeightMax = BaseEvadeWeightMax * FMath::Max(EvadeMultiplier, 0.f);
+	FleeWanderWeight = FMath::Max(BaseFleeWanderWeight, FleeWander);
 }
 
 // ---------------------------------------------------------------------------- Visual

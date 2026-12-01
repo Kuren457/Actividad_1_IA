@@ -28,6 +28,9 @@ public:
 	TObjectPtr<UTextBlock> TimeText;
 
 	UPROPERTY(BlueprintReadOnly, Category="Somni|HUD", meta=(BindWidgetOptional))
+	TObjectPtr<UTextBlock> ScenarioText;
+
+	UPROPERTY(BlueprintReadOnly, Category="Somni|HUD", meta=(BindWidgetOptional))
 	TObjectPtr<UTextBlock> StateText;
 
 	UPROPERTY(BlueprintReadOnly, Category="Somni|HUD", meta=(BindWidgetOptional))

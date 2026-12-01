@@ -77,6 +77,8 @@ void ASomniHunterAI::BeginPlay()
 	Super::BeginPlay();
 
 	HomeTransform = GetActorTransform();
+	BaseMaxSpeed = Steering->MaxSpeed;
+	BaseMaxForce = Steering->MaxForce;
 
 	if (!TargetCore)
 	{
@@ -115,9 +117,18 @@ void ASomniHunterAI::SetHunting(bool bNewHunting)
 	bHunting = bNewHunting;
 	if (bHunting)
 	{
-		ResetToHome(); // aparece en su punto de inicio
+		ResetToHome(); // aparece en su punto de inicio...
 	}
 	ApplyHuntingState();
+
+	// ...o donde diga el escenario de la ronda actual (detrás, por un flanco, emboscado...).
+	if (bHunting)
+	{
+		if (ASomniGameMode* GameMode = ASomniGameMode::Get(this))
+		{
+			GameMode->PlaceHunterForCurrentScenario();
+		}
+	}
 
 	UE_LOG(LogSomni, Log, TEXT("Cazador %s"), bHunting ? TEXT("activado") : TEXT("desactivado"));
 }
@@ -141,6 +152,36 @@ void ASomniHunterAI::ResetToHome()
 {
 	SetActorLocationAndRotation(HomeTransform.GetLocation(), HomeTransform.GetRotation(), false, nullptr, ETeleportType::ResetPhysics);
 	Steering->ResetSteering();
+	PursuitStartTime = 0.f;
+}
+
+void ASomniHunterAI::PlaceForRound(const FVector& Location, const FRotator& Rotation, float StartDelay)
+{
+	SetActorLocationAndRotation(Location, FRotator(0.0, Rotation.Yaw, 0.0), false, nullptr, ETeleportType::ResetPhysics);
+	Steering->ResetSteering();
+
+	const UWorld* World = GetWorld();
+	PursuitStartTime = World ? World->GetTimeSeconds() + FMath::Max(StartDelay, 0.f) : 0.f;
+	Steering->PursuitTarget = bHunting && StartDelay <= 0.f ? TargetCore.Get() : nullptr;
+}
+
+void ASomniHunterAI::ApplyScenarioTuning(float SpeedMultiplier, float ForceMultiplier, float PredictionTime)
+{
+	if (BaseMaxSpeed > 0.f)
+	{
+		Steering->MaxSpeed = BaseMaxSpeed * FMath::Max(SpeedMultiplier, 0.1f);
+	}
+	if (BaseMaxForce > 0.f)
+	{
+		Steering->MaxForce = BaseMaxForce * FMath::Max(ForceMultiplier, 0.1f);
+	}
+	Steering->MaxPredictionTime = FMath::Max(PredictionTime, 0.f);
+}
+
+float ASomniHunterAI::GetRemainingStartDelay() const
+{
+	const UWorld* World = GetWorld();
+	return World ? FMath::Max(PursuitStartTime - World->GetTimeSeconds(), 0.f) : 0.f;
 }
 
 void ASomniHunterAI::Tick(float DeltaSeconds)
@@ -152,7 +193,9 @@ void ASomniHunterAI::Tick(float DeltaSeconds)
 		return;
 	}
 
-	Steering->PursuitTarget = TargetCore;
+	// Durante la espera inicial del escenario se queda quieto (solo ObstacleAvoidance, sin Pursuit).
+	const bool bWaiting = GetRemainingStartDelay() > 0.f;
+	Steering->PursuitTarget = bWaiting ? nullptr : TargetCore.Get();
 
 #if ENABLE_DRAW_DEBUG
 	if (SomniDebug::IsEnabled())

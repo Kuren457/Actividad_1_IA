@@ -90,6 +90,20 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Steering|Estados", meta=(ClampMin="0.1"))
 	float EvadeCurveExponent = 2.f;
 
+	/** Peso de Wander mientras huye (Alerta/Pánico). 0 = huida limpia; >0 = zigzag. Lo ajusta el escenario. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Steering|Estados", meta=(ClampMin="0"))
+	float FleeWanderWeight = 0.f;
+
+	// ------------------------------------------------------------------ Ruta
+
+	/** Distancia a la que se da por alcanzado el punto de paso de la ruta (después va directo al altar). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Steering|Objetivos", meta=(ClampMin="0"))
+	float WaypointReachRadius = 300.f;
+
+	/** Si en estos segundos no alcanza el punto de paso (p. ej. lo ha bloqueado la huida), lo abandona. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Steering|Objetivos", meta=(ClampMin="0"))
+	float WaypointTimeout = 8.f;
+
 	// ------------------------------------------------------------------ Reglas
 
 	/** Si el jugador está a menos de esta distancia y pulsa F, absorbe al Núcleo. */
@@ -168,6 +182,28 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Somni|Nucleo")
 	void ResetToHome();
 
+	/** Punto de inicio original (el colocado en el nivel). */
+	UFUNCTION(BlueprintPure, Category="Somni|Nucleo")
+	FVector GetHomeLocation() const { return HomeTransform.GetLocation(); }
+
+	/** Coloca al Núcleo en otro punto de inicio para esta ronda (sin cambiar su Home). */
+	UFUNCTION(BlueprintCallable, Category="Somni|Nucleo")
+	void PlaceForRound(const FVector& Location, const FRotator& Rotation);
+
+	/** Punto de paso intermedio: el Núcleo va primero hacia él y después al altar. */
+	UFUNCTION(BlueprintCallable, Category="Somni|Nucleo")
+	void SetRouteWaypoint(const FVector& Waypoint);
+
+	UFUNCTION(BlueprintCallable, Category="Somni|Nucleo")
+	void ClearRouteWaypoint();
+
+	UFUNCTION(BlueprintPure, Category="Somni|Nucleo")
+	bool HasRouteWaypoint() const { return bHasWaypoint; }
+
+	/** Ajustes del escenario de la ronda (multiplicadores sobre los valores base del Blueprint). */
+	UFUNCTION(BlueprintCallable, Category="Somni|Nucleo")
+	void ApplyScenarioTuning(float SpeedMultiplier, float EvadeMultiplier, float FleeWander);
+
 	virtual void Tick(float DeltaSeconds) override;
 
 protected:
@@ -198,6 +234,15 @@ private:
 	FVector CoreMeshBaseLocation = FVector::ZeroVector;
 	FRotator CoreMeshBaseRotation = FRotator::ZeroRotator;
 	float SpinAngle = 0.f;
+
+	/** Valores del Blueprint antes de aplicar el escenario. */
+	float BaseMaxSpeed = 0.f;
+	float BaseEvadeWeightMax = 0.f;
+	float BaseFleeWanderWeight = 0.f;
+
+	FVector RouteWaypoint = FVector::ZeroVector;
+	bool bHasWaypoint = false;
+	float WaypointSetTime = 0.f;
 
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialInstanceDynamic> DynamicMaterial;

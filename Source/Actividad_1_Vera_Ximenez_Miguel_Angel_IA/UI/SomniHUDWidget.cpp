@@ -80,6 +80,7 @@ void USomniHUDWidget::BuildDefaultLayout()
 	Title->SetText(FText::FromString(TEXT("SOMNIGRAPH  ·  Actividad 1")));
 	ScoreText = MakeText(Lines, TEXT("ScoreText"), 16, FLinearColor::White);
 	TimeText = MakeText(Lines, TEXT("TimeText"), 16, FLinearColor::White);
+	ScenarioText = MakeText(Lines, TEXT("ScenarioText"), 16, FLinearColor(0.6f, 1.f, 0.85f));
 	StateText = MakeText(Lines, TEXT("StateText"), 18, FLinearColor::White);
 	StatusText = MakeText(Lines, TEXT("StatusText"), 12, FLinearColor(0.75f, 0.75f, 0.8f));
 
@@ -96,7 +97,7 @@ void USomniHUDWidget::BuildDefaultLayout()
 
 	// Ayuda de teclas, abajo a la izquierda.
 	HelpText = MakeText(nullptr, TEXT("HelpText"), 13, FLinearColor(0.85f, 0.85f, 0.9f, 0.9f));
-	HelpText->SetText(FText::FromString(TEXT("WASD mover  ·  F absorber  ·  P cazador  ·  G depuración  ·  C cámara  ·  R reiniciar  ·  T cámara lenta")));
+	HelpText->SetText(FText::FromString(TEXT("WASD mover  ·  F absorber  ·  P cazador  ·  G depuración  ·  C cámara  ·  R reiniciar (nuevo escenario)  ·  T cámara lenta")));
 	if (UCanvasPanelSlot* HelpSlot = Root->AddChildToCanvas(HelpText))
 	{
 		HelpSlot->SetAnchors(FAnchors(0.f, 1.f));
@@ -128,6 +129,13 @@ void USomniHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 		TimeText->SetText(FText::FromString(FString::Printf(TEXT("Ronda %d  ·  %.1f s"), GameMode->RoundNumber, GameMode->GetRoundTime())));
 	}
 
+	if (ScenarioText)
+	{
+		const FString Label = GameMode->GetCurrentScenarioLabel();
+		ScenarioText->SetText(FText::FromString(FString::Printf(TEXT("Escenario: %s"), *Label)));
+		ScenarioText->SetVisibility(Label.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+	}
+
 	if (StateText)
 	{
 		if (const ASomniCoreNPC* Core = GameMode->GetCore())
@@ -153,9 +161,16 @@ void USomniHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 		const bool bOverhead = PlayerController && PlayerController->IsOverheadView();
 		const bool bSlowMotion = PlayerController && PlayerController->IsSlowMotion();
 
+		FString HunterLabel = TEXT("OFF");
+		if (Hunter && Hunter->IsHunting())
+		{
+			const float Wait = Hunter->GetRemainingStartDelay();
+			HunterLabel = Wait > 0.f ? FString::Printf(TEXT("ON (arranca en %.1f s)"), Wait) : FString(TEXT("ON"));
+		}
+
 		StatusText->SetText(FText::FromString(FString::Printf(
 			TEXT("Cazador: %s   Cámara: %s   Cámara lenta: %s   Depuración: %s"),
-			Hunter && Hunter->IsHunting() ? TEXT("ON") : TEXT("OFF"),
+			*HunterLabel,
 			bOverhead ? TEXT("Cenital") : TEXT("Jugador"),
 			bSlowMotion ? TEXT("ON") : TEXT("OFF"),
 			SomniDebug::IsEnabled() ? TEXT("ON") : TEXT("OFF"))));

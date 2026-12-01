@@ -76,6 +76,21 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Somni|Cazador")
 	void ResetToHome();
 
+	/** Coloca al Cazador para la ronda y le hace esperar StartDelay segundos antes de perseguir. */
+	UFUNCTION(BlueprintCallable, Category="Somni|Cazador")
+	void PlaceForRound(const FVector& Location, const FRotator& Rotation, float StartDelay);
+
+	/** Ajustes del escenario de la ronda (multiplicadores sobre los valores base del Blueprint). */
+	UFUNCTION(BlueprintCallable, Category="Somni|Cazador")
+	void ApplyScenarioTuning(float SpeedMultiplier, float ForceMultiplier, float PredictionTime);
+
+	/** Segundos que faltan para que empiece a perseguir (0 si ya persigue). */
+	UFUNCTION(BlueprintPure, Category="Somni|Cazador")
+	float GetRemainingStartDelay() const;
+
+	UFUNCTION(BlueprintPure, Category="Somni|Cazador")
+	FVector GetHomeLocation() const { return HomeTransform.GetLocation(); }
+
 	virtual void Tick(float DeltaSeconds) override;
 
 protected:
@@ -86,4 +101,11 @@ private:
 
 	bool bHunting = false;
 	FTransform HomeTransform;
+
+	/** Momento (tiempo de mundo) a partir del cual persigue. */
+	float PursuitStartTime = 0.f;
+
+	/** Valores del Blueprint antes de aplicar el escenario. */
+	float BaseMaxSpeed = 0.f;
+	float BaseMaxForce = 0.f;
 };
