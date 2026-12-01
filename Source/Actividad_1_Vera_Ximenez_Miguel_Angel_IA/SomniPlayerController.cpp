@@ -22,6 +22,28 @@
 #include "Kismet/GameplayStatics.h"
 #include "TimerManager.h"
 
+namespace
+{
+	/** Actores con este tag (p. ej. la copa del cerezo gigante) se ocultan mientras la cámara cenital está activa. */
+	const FName HideInOverheadTag(TEXT("HideInOverhead"));
+
+	void SetHideInOverheadActorsHidden(UWorld* World, bool bHidden)
+	{
+		if (!World)
+		{
+			return;
+		}
+
+		for (TActorIterator<AActor> It(World); It; ++It)
+		{
+			if (It->ActorHasTag(HideInOverheadTag))
+			{
+				It->SetActorHiddenInGame(bHidden);
+			}
+		}
+	}
+}
+
 ASomniPlayerController::ASomniPlayerController()
 {
 	HUDWidgetClass = USomniHUDWidget::StaticClass();
@@ -213,6 +235,9 @@ void ASomniPlayerController::OnToggleCameraPressed()
 	bOverheadView = !bOverheadView;
 	AActor* NewViewTarget = bOverheadView ? static_cast<AActor*>(Camera) : static_cast<AActor*>(GetPawn());
 	SetViewTargetWithBlend(NewViewTarget, CameraBlendTime, VTBlend_Cubic);
+
+	// Lo que tapa el patio desde arriba (tag HideInOverhead) solo se ve con la cámara del jugador.
+	SetHideInOverheadActorsHidden(GetWorld(), bOverheadView);
 
 	if (ASomniGameMode* GameMode = ASomniGameMode::Get(this))
 	{

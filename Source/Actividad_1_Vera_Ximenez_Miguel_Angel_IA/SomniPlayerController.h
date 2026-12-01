@@ -17,7 +17,7 @@ class ACameraActor;
  *   F  Absorber al Núcleo (IA_Absorb, en IMC_Default)
  *   P  Activar/desactivar el Cazador
  *   G  Activar/desactivar la visualización de depuración
- *   C  Alternar cámara del jugador / cámara cenital
+ *   C  Alternar cámara del jugador / cámara cenital (en cenital se ocultan los actores con el tag HideInOverhead)
  *   R  Reiniciar la ronda
  *   T  Cámara lenta (dilatación global del tiempo)
  */
