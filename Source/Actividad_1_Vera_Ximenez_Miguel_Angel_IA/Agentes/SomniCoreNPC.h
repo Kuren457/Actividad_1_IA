@@ -24,7 +24,8 @@ enum class ESomniCoreState : uint8
 };
 
 /**
- * El NÚCLEO: esfera emisiva que huye del jugador (o del Cazador) hacia el altar de recomposición.
+ * El NÚCLEO: cristal emisivo (Nexus) que huye del jugador (o del Cazador) hacia el altar de recomposición.
+ * El color del material (parámetro ColorParameterName) y de la luz indica su estado.
  * Movimiento 100 % steering (USomniSteeringComponent), sin NavMesh, Behavior Trees ni StateTree.
  *
  *  - Tranquilo: Arrive + Wander
@@ -128,6 +129,14 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Somni|Visual", meta=(ClampMin="0"))
 	float BobSpeed = 2.5f;
 
+	/** Giro de la malla sobre su eje vertical (grados/s, solo visual). Se acelera con el estado. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Somni|Visual")
+	float SpinSpeed = 40.f;
+
+	/** Multiplicador del giro en Pánico (en Alerta se usa la mitad del extra). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Somni|Visual", meta=(ClampMin="0"))
+	float PanicSpinMultiplier = 4.f;
+
 	// ------------------------------------------------------------------ API
 
 	UFUNCTION(BlueprintPure, Category="Somni|Nucleo")
@@ -187,6 +196,8 @@ private:
 	FLinearColor CurrentColor = FLinearColor::White;
 	float BobTime = 0.f;
 	FVector CoreMeshBaseLocation = FVector::ZeroVector;
+	FRotator CoreMeshBaseRotation = FRotator::ZeroRotator;
+	float SpinAngle = 0.f;
 
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialInstanceDynamic> DynamicMaterial;

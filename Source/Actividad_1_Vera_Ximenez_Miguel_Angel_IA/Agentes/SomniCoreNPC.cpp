@@ -78,6 +78,7 @@ void ASomniCoreNPC::BeginPlay()
 
 	HomeTransform = GetActorTransform();
 	CoreMeshBaseLocation = CoreMesh->GetRelativeLocation();
+	CoreMeshBaseRotation = CoreMesh->GetRelativeRotation();
 
 	if (!GoalAltar)
 	{
@@ -349,5 +350,22 @@ void ASomniCoreNPC::UpdateVisuals(float DeltaSeconds)
 	if (CoreMesh && BobAmplitude > 0.f)
 	{
 		CoreMesh->SetRelativeLocation(CoreMeshBaseLocation + FVector(0.0, 0.0, FMath::Sin(BobTime * BobSpeed) * BobAmplitude));
+	}
+
+	// Giro del cristal: más rápido cuanto más asustado está.
+	if (CoreMesh && !FMath::IsNearlyZero(SpinSpeed))
+	{
+		float SpinFactor = 1.f;
+		if (CurrentState == ESomniCoreState::Panico)
+		{
+			SpinFactor = PanicSpinMultiplier;
+		}
+		else if (CurrentState == ESomniCoreState::Alerta)
+		{
+			SpinFactor = 1.f + (PanicSpinMultiplier - 1.f) * 0.5f;
+		}
+		SpinAngle = FMath::Fmod(SpinAngle + SpinSpeed * SpinFactor * DeltaSeconds, 360.f);
+		// El giro es local a la malla: el actor sigue orientándose con el steering.
+		CoreMesh->SetRelativeRotation(CoreMeshBaseRotation + FRotator(0.0, SpinAngle, 0.0));
 	}
 }
