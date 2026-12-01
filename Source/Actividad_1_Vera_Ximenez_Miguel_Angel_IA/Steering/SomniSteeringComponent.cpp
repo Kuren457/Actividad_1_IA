@@ -1,6 +1,6 @@
 // Somnigraph - Actividad 1 (Steering Behaviors)
 
-#include "SomniSteeringComponent.h"
+#include "Steering/SomniSteeringComponent.h"
 
 #include "SomniTypes.h"
 #include "DrawDebugHelpers.h"

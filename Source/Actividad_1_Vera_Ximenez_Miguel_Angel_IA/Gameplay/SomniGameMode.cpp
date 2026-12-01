@@ -1,12 +1,12 @@
 // Somnigraph - Actividad 1 (Steering Behaviors)
 
-#include "SomniGameMode.h"
+#include "Gameplay/SomniGameMode.h"
 
 #include "SomniTypes.h"
-#include "SomniCoreNPC.h"
-#include "SomniGoalAltar.h"
-#include "SomniHunterAI.h"
-#include "SomniMovingObstacle.h"
+#include "Agentes/SomniCoreNPC.h"
+#include "Gameplay/SomniGoalAltar.h"
+#include "Agentes/SomniHunterAI.h"
+#include "Gameplay/SomniMovingObstacle.h"
 
 #include "DrawDebugHelpers.h"
 #include "Engine/World.h"

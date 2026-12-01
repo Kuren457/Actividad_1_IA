@@ -1,6 +1,6 @@
 // Somnigraph - Actividad 1 (Steering Behaviors)
 
-#include "SomniMovingObstacle.h"
+#include "Gameplay/SomniMovingObstacle.h"
 
 #include "SomniTypes.h"
 
